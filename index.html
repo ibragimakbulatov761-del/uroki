@@ -40,17 +40,20 @@ body{
 #left{flex:1.35;min-width:0;display:flex;flex-direction:column}
 .eyebrow{font-size:9px;font-weight:800;letter-spacing:.2em;color:var(--steel);display:flex;align-items:center;gap:6px;margin-bottom:8px}
 #pulse{width:5px;height:5px;border-radius:50%;background:var(--ink);box-shadow:0 0 8px var(--ink);animation:pulse 1.6s infinite;display:none}
+body.captured #pulse{animation:none;opacity:1}
 .subject{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
 .tile{flex:none;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;color:var(--ink)}
 .sname{min-width:0}
 #name{font-size:17px;font-weight:800;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pill{display:inline-block;margin-top:4px;font-size:9px;font-weight:600;color:#c6ccd2;background:rgba(255,255,255,.08);border-radius:99px;padding:2px 8px}
 #range{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em;margin-bottom:3px}
-.cd{display:flex;align-items:baseline;gap:7px;margin-bottom:9px;font-family:var(--mono)}
+.cd{display:flex;align-items:baseline;gap:7px;margin-bottom:9px;font-family:var(--mono);flex-wrap:wrap}
 #cdVal{color:var(--ink);font-weight:700;font-size:13px}
 #cdLabel{color:var(--steel);font-size:10px}
+#cdStamp{color:var(--dim);font-size:9px}
 .track{height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
 #bar{height:100%;width:0%;background:linear-gradient(90deg,#cfd6dd,#fff);border-radius:3px;box-shadow:0 0 9px rgba(255,255,255,.5);transition:width 1s linear}
+body.captured #bar{transition:none}
 .foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px}
 .dots{display:flex;gap:6px}
 .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22)}
@@ -77,7 +80,7 @@ body{
       <div class="sname"><h1 id="name">—</h1><span class="pill" id="pill">—</span></div>
     </div>
     <div id="range">--:-- – --:--</div>
-    <div class="cd"><span id="cdVal">—</span><span id="cdLabel"></span></div>
+    <div class="cd"><span id="cdVal">—</span><span id="cdLabel"></span><span id="cdStamp"></span></div>
     <div class="track"><div id="bar"></div></div>
     <div class="foot"><div class="dots" id="dots"></div><span id="clock">--:--</span></div>
   </div>
@@ -88,7 +91,7 @@ body{
 </article></div>
 <script>
 "use strict";
-const BUILD="2026-12-04.5";
+const BUILD="2026-12-04.6";
 (function(){
   if(location.protocol==="file:")return;
   const u=new URL(location.href);u.searchParams.set("_",Date.now());
@@ -144,6 +147,7 @@ function dateAt(b,o){return new Date(b.getFullYear(),b.getMonth(),b.getDate()+o)
 function atMin(base,off,min){const d=dateAt(base,off);d.setHours(Math.floor(min/60),min%60,0,0);return d.getTime();}
 function prevSchoolEnd(now){for(let o=1;o<=7;o++){const d=dateAt(now,-o);const p=planFor(d.getDay(),d);if(p)return atMin(now,-o,TIMES[p.length-1][1]);}return now.getTime();}
 const fm=m=>Math.floor(m/60)+":"+String(m%60).padStart(2,"0");
+const hhmm=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
 function human(ms){
   const m=Math.round(ms/60000);
   if(m<1)return"<1 мин";
@@ -202,10 +206,13 @@ function render(st){
 }
 function tick(){
   const now=new Date(),st=state(now);
+  const live=document.visibilityState==="visible";
+  document.body.classList.toggle("captured",!live);
   if(st.key!==lastKey){render(st);lastKey=st.key;}
   $("cdVal").textContent=human(st.remain);
+  $("cdStamp").textContent=live?"":"· снимок "+hhmm(now);
   $("bar").style.width=(st.progress*100)+"%";
-  $("clock").textContent=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  $("clock").textContent=(live?"":"снимок ")+hhmm(now);
 }
 function fit(){
   const s=Math.min(innerWidth/440,innerHeight/220,1.6);
@@ -218,7 +225,7 @@ fit();
 addEventListener("resize",fit);
 addEventListener("pageshow",()=>{lastKey="";tick();});
 addEventListener("focus",()=>{lastKey="";tick();});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){lastKey="";tick();}});
+document.addEventListener("visibilitychange",()=>{lastKey="";tick();});
 setInterval(tick,1000);
 </script>
 </body>
